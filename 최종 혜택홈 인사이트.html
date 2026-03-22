@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>혜택홈 CTR 분석</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #f5f4f0;
+  color: #1a1a1a;
+}
+.page-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 32px 80px;
+}
+.section-divider { height: 1px; background: #d3d1c7; margin: 56px 0; }
+.section-label {
+  font-size: 11px; font-weight: 500; color: #888780;
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 20px;
+}
+.page-header {
+  margin-bottom: 40px; padding-bottom: 24px;
+  border-bottom: 0.5px solid #d3d1c7;
+}
+.page-header h1 { font-size: 22px; font-weight: 500; color: #1a1a1a; margin-bottom: 6px; }
+.page-header p { font-size: 13px; color: #888780; line-height: 1.6; }
+
+/* 접기 버튼 */
+.table-footer { margin-top: 16px; display: flex; justify-content: center; }
+.toggle-btn {
+  font-size: 13px; color: #5f5e5a;
+  background: #fff; border: 0.5px solid #d3d1c7;
+  border-radius: 20px; padding: 8px 20px; cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  transition: background 0.15s;
+}
+.toggle-btn:hover { background: #eceae3; }
+.toggle-btn .chevron { font-size: 10px; transition: transform 0.2s; display: inline-block; }
+.toggle-btn.expanded .chevron { transform: rotate(180deg); }
+tbody tr.hidden-row { display: none; }
+tbody tr.hidden-row.show { display: table-row; }
+
+/* 분류표 */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { padding: 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #fff; color: #1a1a1a; }
+.wrap { max-width: 960px; margin: 0 auto; }
+h1 { font-size: 20px; font-weight: 500; margin-bottom: 6px; }
+.subtitle { font-size: 13px; color: #888780; margin-bottom: 24px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+.filter-btn { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 0.5px solid #b4b2a9; background: transparent; color: #5f5e5a; cursor: pointer; transition: all 0.15s; }
+.filter-btn.active { color: #fff; border-color: transparent; }
+.filter-btn[data-c="all"].active { background: #444441; }
+.filter-btn[data-c="A"].active { background: #D85A30; }
+.filter-btn[data-c="B"].active { background: #534AB7; }
+.filter-btn[data-c="C"].active { background: #1D9E75; }
+.filter-btn[data-c="D"].active { background: #378ADD; }
+.filter-btn[data-c="E"].active { background: #888780; }
+.count-label { font-size: 12px; color: #888780; margin-left: auto; }
+.summary { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; margin-bottom: 16px; }
+.sum-card { background: #f7f6f2; border-radius: 8px; padding: 10px 12px; }
+.sum-label { font-size: 10px; color: #888780; margin-bottom: 4px; line-height: 1.4; }
+.sum-val { font-size: 16px; font-weight: 500; }
+.sum-sub { font-size: 10px; color: #888780; margin-top: 2px; }
+table { width: 100%; border-collapse: collapse; }
+thead th { font-size: 11px; font-weight: 500; color: #888780; text-align: left; padding: 6px 10px; border-bottom: 0.5px solid #e0ddd6; background: #fff; position: sticky; top: 0; z-index: 1; }
+thead th.r { text-align: right; }
+tbody tr { border-bottom: 0.5px solid #e0ddd6; }
+tbody tr:hover { background: #f7f6f2; }
+td { padding: 7px 10px; vertical-align: middle; font-size: 13px; }
+td.name { color: #1a1a1a; line-height: 1.4; }
+td.ctr { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+td.imp { text-align: right; color: #888780; font-size: 12px; }
+td.note { color: #888780; font-size: 11px; line-height: 1.4; }
+.badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.warn { font-size: 10px; color: #BA7517; background: #FAEEDA; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
+.new { font-size: 10px; color: #0C447C; background: #E6F1FB; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
+.no-data { font-size: 11px; color: #888780; background: #f1efe8; padding: 1px 7px; border-radius: 4px; }
+.ctr-bar { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.ctr-seg { height: 4px; border-radius: 2px; }
+
+
+/* ── 인사이트 섹션 ── */
+.cluster {
+  background: #fff;
+  border: 0.5px solid #d3d1c7;
+  border-radius: 14px;
+  padding: 24px 24px 20px;
+  margin-bottom: 16px;
+}
+.cluster-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 18px; padding-bottom: 14px;
+  border-bottom: 0.5px solid #e8e6e0;
+}
+.badge {
+  display: inline-flex; font-size: 11px; font-weight: 500;
+  padding: 3px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+}
+.cluster-title { font-size: 13px; font-weight: 500; color: #1a1a1a; line-height: 1.4; }
+.cluster-median { font-size: 13px; font-weight: 500; margin-left: auto; white-space: nowrap; padding-left: 12px; }
+
+.insights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ins {
+  background: #fafaf8;
+  border: 0.5px solid #e0ddd6;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.ins-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 500; flex-shrink: 0;
+}
+.ins-head {
+  padding: 13px 15px 11px;
+  display: flex; gap: 9px; align-items: flex-start;
+  border-bottom: 0.5px solid #e8e6e0;
+  background: #fff;
+}
+.ins-title { font-size: 12px; font-weight: 500; color: #1a1a1a; line-height: 1.5; }
+.ins-body { padding: 13px 15px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+
+.logic-label {
+  font-size: 10px; font-weight: 500; color: #b4b2a9;
+  letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 5px;
+}
+.logic-text { font-size: 12px; color: #5f5e5a; line-height: 1.75; }
+.highlight { font-weight: 500; color: #1a1a1a; }
+
+.ev {
+  background: #f1efe8;
+  border-radius: 7px;
+  padding: 9px 11px;
+}
+.ev-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 3px 0; font-size: 11px;
+}
+.ev-name { color: #5f5e5a; flex: 1; padding-right: 10px; line-height: 1.3; }
+.ev-ctr { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev-divider { height: 0.5px; background: #d3d1c7; margin: 5px 0; }
+
+.so-what {
+  display: flex; gap: 7px;
+  padding: 9px 11px;
+  background: #eceae3;
+  border-radius: 7px;
+  margin-top: auto;
+}
+.sw-label {
+  font-size: 10px; font-weight: 500;
+  padding: 2px 7px; border-radius: 4px;
+  white-space: nowrap; margin-top: 1px; flex-shrink: 0;
+}
+.sw-text { font-size: 11px; color: #5f5e5a; line-height: 1.65; }
+
+.tA { background:#FAECE7; color:#993C1D; }
+.tB { background:#EEEDFE; color:#3C3489; }
+.tC { background:#E1F5EE; color:#085041; }
+.tD { background:#E6F1FB; color:#0C447C; }
+.tE { background:#F1EFE8; color:#444441; }
+.nA { background:#FAECE7; color:#993C1D; }
+.nB { background:#EEEDFE; color:#3C3489; }
+.nC { background:#E1F5EE; color:#085041; }
+.nD { background:#E6F1FB; color:#0C447C; }
+.nE { background:#F1EFE8; color:#444441; }
+.cA { color:#D85A30; } .cB { color:#534AB7; } .cC { color:#1D9E75; }
+.cD { color:#378ADD; } .cE { color:#888780; }
+.swA { background:#FAECE7; color:#993C1D; }
+.swB { background:#EEEDFE; color:#3C3489; }
+.swC { background:#E1F5EE; color:#085041; }
+.swD { background:#E6F1FB; color:#0C447C; }
+.swE { background:#F1EFE8; color:#444441; }
+
+/* 전체 관통 인사이트 */
+.cluster.global {
+  background: #1e1e1c;
+  border-color: #1e1e1c;
+}
+.cluster.global .cluster-head { border-bottom-color: #333; }
+.cluster.global .cluster-title { color: #e8e5df; }
+.cluster.global .badge-gl {
+  background: #333; color: #a09e98;
+  font-size: 11px; font-weight: 500;
+  padding: 3px 10px; border-radius: 20px;
+}
+.cluster.global .insights { grid-template-columns: 1fr 1fr 1fr; }
+.cluster.global .ins { background: #282826; border-color: #333; }
+.cluster.global .ins-head { background: #2e2e2c; border-bottom-color: #333; }
+.cluster.global .ins-title { color: #e8e5df; }
+.cluster.global .logic-text { color: #888780; }
+.cluster.global .highlight { color: #e8e5df; }
+.cluster.global .ev { background: #242422; }
+.cluster.global .ev-name { color: #888780; }
+.cluster.global .ev-divider { background: #333; }
+.cluster.global .so-what { background: #242422; }
+.cluster.global .sw-text { color: #888780; }
+.cluster.global .sw-label { background: #333; color: #a09e98; }
+.cluster.global .ins-num { background: #333; color: #a09e98; }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="page-header">
+    <h1>혜택홈 콘텐츠 CTR 분석</h1>
+    <p>2024년 이후 혜택홈 노출 이벤트·미션 전체 — "무엇을 제공하는가" 기준 클러스터링 · 소표본(노출 UV 10,000 미만) 별도 표기</p>
+  </div>
+
+  <div class="section-label">전체 콘텐츠 분류표</div>
+  
+<div class="wrap">
+<h1>혜택홈 전체 콘텐츠 분류 v3</h1>
+<p class="subtitle">신규 데이터 반영 완료 — 신규 뱃지 항목은 이번 업데이트에서 추가된 실측 데이터</p>
+
+<div class="summary" id="summary"></div>
+<div class="controls">
+  <button class="filter-btn active" data-c="all">전체</button>
+  <button class="filter-btn" data-c="A">A 할인·제휴</button>
+  <button class="filter-btn" data-c="B">B 금전 지급</button>
+  <button class="filter-btn" data-c="C">C 금융·페이</button>
+  <button class="filter-btn" data-c="D">D 경품·추첨</button>
+  <button class="filter-btn" data-c="E">E 콘텐츠·커뮤니티</button>
+  <span class="count-label" id="count-label"></span>
+</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:24px">#</th>
+      <th>콘텐츠명</th>
+      <th style="width:100px">분류</th>
+      <th class="r" style="width:80px">CTR</th>
+      <th class="r" style="width:72px">노출UV</th>
+      <th style="width:130px">분류 근거</th>
+    </tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+
+
+</div>
+
+<script>
+const CI = {
+  A:{label:"A 할인·제휴", color:"#D85A30", bg:"#FAECE7", tc:"#993C1D"},
+  B:{label:"B 금전 지급", color:"#534AB7", bg:"#EEEDFE", tc:"#3C3489"},
+  C:{label:"C 금융·페이", color:"#1D9E75", bg:"#E1F5EE", tc:"#085041"},
+  D:{label:"D 경품·추첨", color:"#378ADD", bg:"#E6F1FB", tc:"#0C447C"},
+  E:{label:"E 콘텐츠·커뮤니티", color:"#888780", bg:"#F1EFE8", tc:"#444441"},
+};
+
+const items = [
+  // A
+  {name:"당근페이 현장결제하고 50% 할인받기", c:"A", ctr:6.12, imp:1264890, note:"자사결제 할인"},
+  {name:"현장결제 스탬프 채우고 최소 1500원 적립", c:"A", ctr:6.12, imp:1264890, note:"자사결제 적립"},
+  {name:"당근페이의 쏠쏠한 할인 혜택 도착!(1)", c:"A", ctr:5.07, imp:22460, note:"자사결제 할인"},
+  {name:"당근페이의 쏠쏠한 할인 혜택 도착!(2)", c:"A", ctr:5.07, imp:22460, note:"자사결제 할인"},
+  {name:"최대 83%! 우리동네 혜택 다 깎았당", c:"A", ctr:5.18, imp:224780, note:"할인 큐레이션"},
+  {name:"12월 한정, 컵라면 1+1 이벤트", c:"A", ctr:5.95, imp:206263, note:"제휴 1+1"},
+  {name:"12월에만 컵라면 하나 더 드려요", c:"A", ctr:5.95, imp:206263, note:"제휴 1+1"},
+  {name:"12월 한정, CU 30% 할인이벤트", c:"A", ctr:5.47, imp:182509, note:"제휴 즉시 할인"},
+  {name:"어항 완성하고 무료 커피 쿠폰 받기", c:"A", ctr:4.78, imp:132378, note:"제휴 쿠폰"},
+  {name:"메가MGC커피 500원 할인 받기", c:"A", ctr:3.67, imp:74225, note:"제휴 할인"},
+  {name:"메가MGC커피 마시고 최대 1500원 적립", c:"A", ctr:3.67, imp:74225, note:"제휴 적립"},
+  {name:"파리바게트에서 최대 2000원 적립 받기", c:"A", ctr:3.65, imp:525100, note:"제휴 적립"},
+  {name:"12월에만 30% 할인받고 즐겨요", c:"A", ctr:3.36, imp:51863, note:"제휴 할인"},
+  {name:"당근포장주문 X 바른치킨 포장할인", c:"A", ctr:3.04, imp:138537, note:"자사결제+제휴"},
+  {name:"연세우유 크림빵 20% 할인", c:"A", ctr:3.18, imp:337796, note:"제휴 할인"},
+  {name:"12월 한정, 더벤티 1천원 할인 받기", c:"A", ctr:3.13, imp:128597, note:"제휴 할인"},
+  {name:"한 달 내내 할인받고 포장 주문하기", c:"A", ctr:2.25, imp:358574, note:"자사결제 할인"},
+  {name:"더벤티에서 최대 1500원 적립 받기", c:"A", ctr:2.29, imp:421738, note:"제휴 적립"},
+  {name:"데일리반찬가게 최대 5천원 할인받기", c:"A", ctr:1.76, imp:224253, note:"제휴 할인"},
+  {name:"바른치킨 4천원 포장할인 받기", c:"A", ctr:1.85, imp:190561, note:"제휴 할인"},
+  {name:"컴포즈 어항 꾸미고 무료 커피 쿠폰", c:"A", ctr:null, imp:null, note:"제휴 쿠폰"},
+  {name:"컴포즈 어항 꾸미고 샌드위치 무료로", c:"A", ctr:null, imp:null, note:"제휴 쿠폰"},
+  // B
+  {name:"모임 참여자 수 맞히고 최대 5천원", c:"B", ctr:28.48, imp:6963, warn:true, note:"미션→현금"},
+  {name:"친구 초대하고 치킨 지원금 1만원", c:"B", ctr:25.08, imp:49291, note:"행동→현금"},
+  {name:"아이스크림 자르고 최대 10,000원 받기", c:"B", ctr:23.88, imp:32900, note:"미션→현금"},
+  {name:"보약 만들고 100% 당첨되는 경품 받기", c:"B", ctr:17.36, imp:451089, note:"게임미션→보상", isnew:true},
+  {name:"빙고 2줄 완성하고 100원 받기", c:"B", ctr:17.36, imp:71344, note:"게임미션→현금", isnew:true},
+  {name:"병뚜껑 날리고 최대 5만원 용돈 받기", c:"B", ctr:16.85, imp:561105, note:"게임미션→현금", isnew:true},
+  {name:"사장님 노하우 따라하고 5만원 받기", c:"B", ctr:16.26, imp:112544, note:"행동→현금", isnew:true},
+  {name:"숫자 기억하고 최소 5천원 받기", c:"B", ctr:12.56, imp:395900, note:"게임미션→현금", isnew:true},
+  {name:"집값 퀴즈 상위 1% 도전하기", c:"B", ctr:12.31, imp:12618, warn:true, note:"게임미션→보상", isnew:true},
+  {name:"바삭바삭 붕어빵 굽고 7천원 받기", c:"B", ctr:12.27, imp:1403833, note:"게임미션→현금", isnew:true},
+  {name:"같은 글자 찾고 최대 5천원 받기", c:"B", ctr:9.62, imp:240337, note:"게임미션→현금", isnew:true},
+  {name:"도와주실 분 구하고 100% 선물 받기", c:"B", ctr:9.28, imp:454384, note:"행동→보상", isnew:true},
+  {name:"내 근처 보물상자 열고 당근머니 받기", c:"B", ctr:7.47, imp:2516176, note:"미션→머니", isnew:true},
+  {name:"동네지도 혜택 미션 이벤트", c:"B", ctr:7.09, imp:19693, note:"미션→보상", isnew:true},
+  {name:"추석알바 이벤트 참여하고 알바비 2배", c:"B", ctr:6.42, imp:437496, note:"행동→현금", isnew:true},
+  {name:"어항 가꾸고 천원 받기", c:"B", ctr:5.77, imp:56269, note:"미션→현금"},
+  {name:"동네 가게 퀴즈 맞히고 매일 최대 10원", c:"B", ctr:5.59, imp:794943, note:"미션→포인트"},
+  {name:"동네 가본 곳 클릭하고 클릭당 1원", c:"B", ctr:5.54, imp:2609540, note:"행동→포인트"},
+  {name:"동네관찰 영상 올리고 영상당 최대 500원", c:"B", ctr:5.18, imp:49269, note:"행동→현금"},
+  {name:"붕어빵 모으고 최대 1만원 받기", c:"B", ctr:5.36, imp:500739, note:"수집미션→현금"},
+  {name:"당근 광고 알리고 보상금 받기 (1)", c:"B", ctr:4.91, imp:18838, note:"행동→보상금"},
+  {name:"겨울 간식 찾아 찍고 최대 5만원", c:"B", ctr:4.85, imp:284899, note:"미션→현금"},
+  {name:"우리집 중심 500m 딱 맞추고 500원", c:"B", ctr:4.79, imp:2902497, note:"미션→현금"},
+  {name:"우리집 청소 맡기고 최대 12만원 받기", c:"B", ctr:3.99, imp:130639, note:"행동→현금"},
+  {name:"최애 빵집 알려주고 5만원 받기", c:"B", ctr:4.00, imp:82787, note:"행동→현금"},
+  {name:"우리집 살아본 후기 쓰고 후기당 100원", c:"B", ctr:4.00, imp:446174, note:"행동→현금"},
+  {name:"동네걷기로 친구 초대하고 각 1천원씩", c:"B", ctr:4.11, imp:386936, note:"행동→현금 쌍방"},
+  {name:"이사갈 집 고르고 100% 선물 받기", c:"B", ctr:3.25, imp:181425, note:"행동→보상"},
+  {name:"당근 광고 알리고 보상금 받기 (2)", c:"B", ctr:2.44, imp:117209, note:"행동→보상금"},
+  {name:"집 근처 후기 쓰고 후기당 최대 200원", c:"B", ctr:2.42, imp:3309010, note:"행동→현금"},
+  {name:"당근 카페 만들고 매월 최대 20만원", c:"B", ctr:2.31, imp:106059, note:"행동→정기보상"},
+  {name:"반려동물 돌봐주실 분 구하고 선물받기", c:"B", ctr:2.24, imp:204340, note:"행동→보상"},
+  {name:"과외/레슨 선생님 찾고 100% 선물 받기", c:"B", ctr:2.17, imp:74871, note:"행동→보상"},
+  {name:"당근 광고 알리고 보상금 받기 (3)", c:"B", ctr:2.12, imp:694838, note:"행동→보상금"},
+  {name:"동네 가게 후기 남기고 당근머니 받기", c:"B", ctr:2.67, imp:22548, note:"행동→머니"},
+  {name:"말로 가게 후기 남기고 후기당 최대 200원", c:"B", ctr:1.39, imp:2124056, note:"행동→현금"},
+  {name:"오늘의 간단한 미션하고 당근포인트 (1)", c:"B", ctr:null, imp:null, note:"미션→포인트"},
+  {name:"오늘의 간단한 미션하고 당근포인트 (2)", c:"B", ctr:null, imp:null, note:"미션→포인트"},
+  {name:"일일 산타알바하고 10만원 받기", c:"B", ctr:null, imp:null, note:"행동→현금"},
+  // C
+  {name:"용돈 보내고 최대 5만원 돌려받기", c:"C", ctr:14.44, imp:489746, note:"페이 사용→캐시백", isnew:true},
+  {name:"9월 한정 혜택을 확인해 보세요", c:"C", ctr:5.47, imp:137152, note:"혜택 묶음"},
+  {name:"당근통장 오픈 이벤트, 추가 적립 혜택", c:"C", ctr:5.33, imp:14575, note:"금융 가입→적립"},
+  {name:"20만원 쓰고 17만원 캐시백 받기", c:"C", ctr:4.20, imp:473281, note:"결제→캐시백"},
+  {name:"통장&카드 만들고 5000원 받기 미션", c:"C", ctr:4.18, imp:577936, note:"금융 가입→보상"},
+  {name:"통장&카드 만들고 7,500원 즉시 받기", c:"C", ctr:3.77, imp:737794, note:"금융 가입→즉시지급"},
+  {name:"1월 한정 최대 43만원 혜택 받기", c:"C", ctr:3.46, imp:447265, note:"금융 혜택 묶음"},
+  {name:"9월 월세 지원금이 도착했어요", c:"C", ctr:6.29, imp:14585, note:"금융 지원금", isnew:true},
+  {name:"현대카드 21만원 전액 캐시백 받기", c:"C", ctr:2.63, imp:207177, note:"금융 가입→캐시백"},
+  {name:"당근에서 누리는 최대 32.5만원 혜택", c:"C", ctr:2.83, imp:62535, note:"금융 혜택 묶음"},
+  {name:"당근머니 하나통장 출시 이벤트", c:"C", ctr:2.84, imp:14011, note:"금융 출시 이벤트"},
+  {name:"당근머니통장 만들고 최대 9만원 받기!", c:"C", ctr:2.24, imp:160743, note:"금융 가입→보상"},
+  {name:"3월 한정 최대 34만원 혜택 받기", c:"C", ctr:1.80, imp:231373, note:"금융 혜택 묶음"},
+  {name:"최대 26.5만원 상당의 혜택 받아 가세요", c:"C", ctr:1.00, imp:112603, note:"금융 혜택 묶음"},
+  // D
+  {name:"복권 긁기 이벤트 (소표본)", c:"D", ctr:47.09, imp:7465, warn:true, note:"즉시결과형"},
+  {name:"2시간마다 100만원 당첨 로또 뽑기", c:"D", ctr:41.20, imp:6083, warn:true, note:"즉시결과형"},
+  {name:"당근이 팬 애칭 왕중왕전", c:"D", ctr:17.59, imp:1046, warn:true, note:"즉시결과형", isnew:true},
+  {name:"동네걷기 시작하면 금 1돈 드려요", c:"D", ctr:24.05, imp:9532, warn:true, note:"즉시결과형"},
+  {name:"복권 긁기 이벤트 (유효)", c:"D", ctr:21.34, imp:42184, note:"즉시결과형"},
+  {name:"설날 복주머니 받고 최대 1만원 받기", c:"D", ctr:18.74, imp:336219, note:"즉시결과형"},
+  {name:"매일 100만원 로또 뽑기", c:"D", ctr:13.21, imp:70519, note:"즉시결과형", isnew:true},
+  {name:"최대 100만원! 고르고 초특급 혜택 받기", c:"D", ctr:12.80, imp:6835, warn:true, note:"즉시결과형", isnew:true},
+  {name:"당근이 팬 애칭 공모전", c:"D", ctr:10.11, imp:1642, warn:true, note:"즉시결과형", isnew:true},
+  {name:"알림신청하고 스탠바이미2 받기", c:"D", ctr:9.15, imp:255420, note:"추후 추첨형", isnew:true},
+  {name:"알림신청 후 무료 커피쿠폰 응모하기", c:"D", ctr:9.06, imp:141662, note:"추후 추첨형", isnew:true},
+  {name:"마케팅 수신 동의하고 갤럭시 버즈3 받기", c:"D", ctr:6.17, imp:154996, note:"응모형 경품"},
+  {name:"사장님을 위한 100만원 복권 긁기", c:"D", ctr:4.47, imp:116186, note:"즉시결과형"},
+  {name:"닌텐도 스위치2 응모하기 (1)", c:"D", ctr:3.59, imp:39430, note:"추후 추첨형"},
+  {name:"닌텐도 스위치2 응모하기 (2)", c:"D", ctr:3.59, imp:39430, note:"추후 추첨형"},
+  {name:"황금매물 고르고 초특급 혜택 받기 (1)", c:"D", ctr:2.90, imp:61981, note:"추후 추첨형"},
+  {name:"내 차 등록하고 테슬라 모델 Y 받기", c:"D", ctr:2.88, imp:91175, note:"추후 추첨형"},
+  {name:"스탠바이미 응모하기 (1)", c:"D", ctr:2.15, imp:156679, note:"추후 추첨형"},
+  {name:"스탠바이미 응모하기 (2)", c:"D", ctr:2.15, imp:156679, note:"추후 추첨형"},
+  {name:"500만원 상당 꿈의 집 만들어 드려요 (1)", c:"D", ctr:2.24, imp:91065, note:"추후 추첨형"},
+  {name:"500만원 상당 꿈의 집 만들어 드려요 (2)", c:"D", ctr:2.24, imp:91065, note:"추후 추첨형"},
+  {name:"알바 둘러보고 장학금 300만원 받기", c:"D", ctr:2.42, imp:121226, note:"추후 추첨형"},
+  {name:"황금매물 고르고 초특급 혜택 받기 (2)", c:"D", ctr:1.51, imp:60611, note:"추후 추첨형"},
+  {name:"복권 긁기 이벤트 (원본미상)", c:"D", ctr:null, imp:null, note:"즉시결과형"},
+  // E
+  {name:"가을 맞이 매출 수확", c:"E", ctr:18.23, imp:8413, warn:true, note:"사장님 이벤트"},
+  {name:"내 일상 10초찍고 노트북 받기", c:"E", ctr:5.75, imp:177271, note:"UGC+경품"},
+  {name:"우리집에 산타 부르기", c:"E", ctr:5.74, imp:103641, note:"경험형"},
+  {name:"동네행사 이미지로 글쓰기 챌린지", c:"E", ctr:5.53, imp:23087, note:"UGC 챌린지"},
+  {name:"당근사장님 지원 프로그램 (1)", c:"E", ctr:4.25, imp:17952, note:"사장님 지원"},
+  {name:"소소챌 참여하고 1만원 받아 가세요!", c:"E", ctr:4.20, imp:20272, note:"UGC 챌린지"},
+  {name:"반려동물 자랑하고 맞춤달력 받기", c:"E", ctr:4.13, imp:120988, note:"UGC+보상"},
+  {name:"우리동네 답변왕이 되어보세요 (1)", c:"E", ctr:3.27, imp:42238, note:"커뮤니티 참여"},
+  {name:"우리동네 답변왕이 되어보세요 (2)", c:"E", ctr:3.27, imp:42238, note:"커뮤니티 참여"},
+  {name:"사장님 라운지 오픈 이벤트", c:"E", ctr:3.36, imp:14651, note:"사장님 서비스"},
+  {name:"'어쩔수가없다' 만수네 물건 나눔", c:"E", ctr:3.07, imp:66936, note:"나눔형"},
+  {name:"박보검과 함께하는 삶은당근", c:"E", ctr:3.05, imp:400590, note:"브랜드 경험형"},
+  {name:"추석알바생 구하기 이벤트", c:"E", ctr:3.13, imp:358021, note:"서비스 탐색형"},
+  {name:"당근X맥도날드 공식 감튀모임 참여하기", c:"E", ctr:2.96, imp:144135, note:"모임 참여형"},
+  {name:"우리동네 답변왕 도전하기", c:"E", ctr:2.72, imp:79297, note:"커뮤니티 참여"},
+  {name:"방송에 나온 그 물건 무료나눔 해요!", c:"E", ctr:2.18, imp:126007, note:"나눔형"},
+  {name:"감튀모임 가입하고 100% 맥날 쿠폰받기", c:"E", ctr:2.17, imp:211721, note:"모임 가입형"},
+  {name:"당근사장님 지원 프로그램 (2)", c:"E", ctr:1.69, imp:126384, note:"사장님 지원"},
+  {name:"[급구] 보검이네 꽃집 알바 구해요", c:"E", ctr:1.73, imp:143498, note:"브랜드 경험형"},
+  {name:"초보 사장님을 위한 무료 학습지 받기", c:"E", ctr:1.45, imp:232724, note:"정보 콘텐츠형"},
+  {name:"당근사장님 지원 프로그램 (3)", c:"E", ctr:1.34, imp:727572, note:"사장님 지원"},
+  {name:"박보검과 당근 모임하고 iPad도 받아요", c:"E", ctr:1.18, imp:102358, note:"브랜드 경험형"},
+  {name:"사장님만의 소소한 소식 챌린지", c:"E", ctr:1.01, imp:114748, note:"사장님 UGC"},
+  {name:"무엇이든 대신 동네방네 소문 내드립니다", c:"E", ctr:0.95, imp:225719, note:"경험형"},
+  {name:"모임영상후기 남기고 100% 선물 받기", c:"E", ctr:0.83, imp:222472, note:"UGC+경품"},
+  {name:"부동산 전문가 특강 0원에 보러가기", c:"E", ctr:0.77, imp:275636, note:"정보 콘텐츠형"},
+  {name:"모임 영상후기 남기고 드론/액션캠 받기", c:"E", ctr:0.66, imp:296622, note:"UGC+경품"},
+  {name:"당근이 팬 애칭 공모전", c:"E", ctr:null, imp:null, note:"참여형 이벤트"},
+  {name:"TV 소파 탁자 만수&미리네 물건 나눔", c:"E", ctr:null, imp:null, note:"나눔형"},
+];
+
+function median(arr) {
+  if(!arr.length) return null;
+  const s=[...arr].sort((a,b)=>a-b);
+  const m=Math.floor(s.length/2);
+  return s.length%2?s[m]:(s[m-1]+s[m])/2;
+}
+
+let currentFilter = 'all';
+
+function render() {
+  const filtered = currentFilter==='all' ? items : items.filter(i=>i.c===currentFilter);
+  const sorted = [
+    ...[...filtered.filter(i=>i.ctr!==null)].sort((a,b)=>b.ctr-a.ctr),
+    ...filtered.filter(i=>i.ctr===null)
+  ];
+  const maxCtr = Math.max(...items.filter(i=>i.ctr).map(i=>i.ctr));
+
+  document.getElementById('tbody').innerHTML = sorted.map((item,idx)=>{
+    const ci = CI[item.c];
+    const ctrCell = item.ctr===null
+      ? `<span class="no-data">데이터 없음</span>`
+      : `<div class="ctr-bar"><div class="ctr-seg" style="width:${Math.round(item.ctr/maxCtr*80)}px;background:${ci.color}88"></div><span style="color:${item.ctr>=20?ci.color:'#1a1a1a'}">${item.ctr.toFixed(2)}%</span>${item.warn?'<span class="warn">소표본</span>':''}</div>`;
+    const impCell = item.imp===null
+      ? `<span style="color:#888780;font-size:12px">-</span>`
+      : `<span style="font-size:12px;color:#888780">${item.imp>=10000?(item.imp/10000).toFixed(1)+'만':item.imp.toLocaleString()}</span>`;
+    return `<tr>
+      <td style="color:#888780;font-size:11px">${idx+1}</td>
+      <td class="name">${item.name}${item.isnew?'<span class="new">신규</span>':''}</td>
+      <td><span class="badge" style="background:${ci.bg};color:${ci.tc}">${ci.label}</span></td>
+      <td class="ctr">${ctrCell}</td>
+      <td class="imp" style="text-align:right">${impCell}</td>
+      <td class="note">${item.note}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('count-label').textContent = `전체 ${filtered.length}개 · 데이터 있음 ${filtered.filter(i=>i.ctr!==null).length}개`;
+
+  document.getElementById('summary').innerHTML = ['A','B','C','D','E'].map(c=>{
+    const ci=CI[c];
+    const vals=items.filter(i=>i.c===c&&i.ctr!==null&&!i.warn).map(i=>i.ctr);
+    const med=median(vals);
+    return `<div class="sum-card">
+      <div class="sum-label">${ci.label}</div>
+      <div class="sum-val" style="color:${ci.color}">${med!==null?med.toFixed(1)+'%':'-'}</div>
+      <div class="sum-sub">중앙값 · 유효 ${vals.length}개</div>
+    </div>`;
+  }).join('');
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter=btn.dataset.c;
+    render();
+  });
+});
+
+render();
+</script>
+
+  <div class="table-footer">
+    <button class="toggle-btn" id="toggleBtn" onclick="toggleTable()">
+      <span id="btnText">전체 보기</span>
+      <span class="chevron">▼</span>
+    </button>
+  </div>
+
+  <div class="section-divider"></div>
+
+  <div class="section-label">클러스터별 핵심 인사이트</div>
+<div class="cluster global" style="margin-bottom:24px">
+  <div class="cluster-head">
+    <span class="badge-gl">전체 관통 인사이트</span>
+    <span class="cluster-title" style="color:#e8e5df">클러스터를 가리지 않고 작동하는 하나의 원칙 — 행동 비용을 줄여라</span>
+  </div>
+  <div class="insights" style="grid-template-columns:1fr 1fr 1fr">
+
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num">①</div>
+        <div class="ins-title">행동이 단순할수록 CTR이 높다 — 보상 금액과 무관하게</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic-text">200원짜리 클릭(5.5%)이 200원짜리 후기 작성(2.4%)보다 2배 높다. 보상이 같아도 행동이 쉬우면 CTR이 달라진다. 알림신청 1회 추첨(9.1%)이 영상 시청 후 응모(2.1%)보다 4배 높은 것도 같은 이유다. <span class="highlight">유저는 "얼마 받나"보다 "하기 얼마나 귀찮나"를 먼저 계산한다.</span> 보상 예산을 높이기 전에 행동 단계를 줄이는 게 우선이다.</div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">동네 가본 곳 클릭하고 1원 (클릭 1회)</span><span class="ev-ctr" style="color:#534AB7">5.54%</span></div>
+          <div class="ev-row"><span class="ev-name">알림신청 후 스탠바이미2 (탭 1회)</span><span class="ev-ctr" style="color:#378ADD">9.15%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">집 근처 후기 최대 200원 (글 작성)</span><span class="ev-ctr" style="color:#888780">2.42%</span></div>
+          <div class="ev-row"><span class="ev-name">1분 영화 보고 스탠바이미 응모 (영상 시청)</span><span class="ev-ctr" style="color:#888780">2.15%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num">②</div>
+        <div class="ins-title">즉시 결과는 "결과를 기다리는 행동"을 없앤다</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic-text">추후 추첨형은 "나중에 확인해야 한다"는 행동이 하나 더 붙는다. 유저는 이 귀찮음을 직감하고 클릭을 포기한다. 즉시 결과형은 그 행동 자체가 없다. 1만원짜리 복주머니(18.7%)가 6천만원 테슬라(2.9%)보다 6배 높은 건 <span class="highlight">경품 금액 차이가 아니라 결과를 기다리는 행동의 유무</span>다. 고액 경품 예산이 있다면, 즉시 결과 구조로 설계하는 것이 CTR ROI가 압도적으로 높다.</div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">설날 복주머니 (즉시 결과, 최대 1만원)</span><span class="ev-ctr" style="color:#378ADD">18.74%</span></div>
+          <div class="ev-row"><span class="ev-name">복권 긁기 (즉시 결과)</span><span class="ev-ctr" style="color:#378ADD">21.34%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">테슬라 모델Y (추후 추첨, 6천만원)</span><span class="ev-ctr" style="color:#888780">2.88%</span></div>
+          <div class="ev-row"><span class="ev-name">500만원 꿈의 집 (추후 추첨)</span><span class="ev-ctr" style="color:#888780">2.24%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num">③</div>
+        <div class="ins-title">게임 메커닉은 행동 비용을 체감상 0으로 만든다</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic-text">게임 미션 6개 평균 CTR 14.2%. 보상은 100원(빙고)부터 5만원(병뚜껑)까지 다양한데 CTR이 비슷하다. 게임 메커닉이 작동하는 이유는 <span class="highlight">"하기 귀찮다"는 감각을 "해보고 싶다"로 뒤집기 때문</span>이다. 행동 비용이 같아도 게임으로 포장하면 체감 비용이 줄어든다. A클러스터 어항 미션(4.78%)이 단순 쿠폰(3.67%)보다 높은 것도 같은 원리다. 게임은 모든 클러스터에 적용 가능한 행동 비용 감소 레버다.</div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">빙고 2줄 완성하고 100원</span><span class="ev-ctr" style="color:#534AB7">17.36%</span></div>
+          <div class="ev-row"><span class="ev-name">병뚜껑 날리고 최대 5만원</span><span class="ev-ctr" style="color:#534AB7">16.85%</span></div>
+          <div class="ev-row"><span class="ev-name">바삭바삭 붕어빵 굽고 7천원 (140만 UV)</span><span class="ev-ctr" style="color:#534AB7">12.27%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">어항 미션 (게임 있음)</span><span class="ev-ctr" style="color:#D85A30">4.78%</span></div>
+          <div class="ev-row"><span class="ev-name">단순 쿠폰 (게임 없음)</span><span class="ev-ctr" style="color:#888780">3.67%</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section-label" style="margin-top:32px">클러스터별 세부 인사이트</div>
+  <!-- A -->
+<div class="cluster">
+  <div class="cluster-head">
+    <span class="badge tA">A 할인·제휴</span>
+    <span class="cluster-title">할인 포맷의 명확성과 생태계 완결성이 CTR을 가른다</span>
+    <span class="cluster-median cA">중앙값 4.6%</span>
+  </div>
+  <div class="insights">
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nA">1</div>
+        <div class="ins-title">자사 결제 연계형이 외부 브랜드 단독보다 구조적으로 높다</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">당근페이 현장결제 할인(6.12%)과 스탬프 적립(6.12%)은 A클러스터 최상위인 반면, 외부 브랜드 단독 적립(메가MGC 3.67%, 더벤티 2.29%)은 하위권이다. 차이의 핵심은 <span class="highlight">유저가 앱을 떠나지 않고 혜택이 완결되는가</span>다. 자사 결제는 "당근 앱 안에서 결제 → 즉시 할인 반영"으로 끝나지만, 외부 브랜드는 "오프라인 매장 방문 → 별도 결제 → 나중에 적립 확인"의 멀티스텝이 필요하다. 유저는 혜택홈에서 클릭하는 순간 이 과정을 직관적으로 계산하고, 복잡한 쪽은 이탈한다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">당근페이 현장결제 50% 할인</span><span class="ev-ctr cA">6.12%</span></div>
+          <div class="ev-row"><span class="ev-name">현장결제 스탬프 1500원 적립</span><span class="ev-ctr cA">6.12%</span></div>
+          <div class="ev-row"><span class="ev-name">당근페이 쏠쏠한 할인 혜택</span><span class="ev-ctr cA">5.07%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">메가MGC커피 1500원 적립</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">3.67%</span></div>
+          <div class="ev-row"><span class="ev-name">더벤티 1500원 적립</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">2.29%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swA">시사점</span>
+          <span class="sw-text">제휴 브랜드 콘텐츠 기획 시, 외부 앱·매장으로 이탈시키는 구조보다 당근페이 결제 연동 구조를 우선 설계해야 함. 동일 브랜드라도 결제 연동 여부에 따라 CTR 2배 차이가 예상됨</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nA">2</div>
+        <div class="ins-title">"1+1", "30% 할인"처럼 타이틀에서 즉시 계산되는 혜택이 강하다</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">컵라면 1+1(5.95%), CU 30%(5.47%)처럼 혜택의 크기가 타이틀에서 한 눈에 계산되는 콘텐츠가 상위권을 차지한다. 반면 "데일리반찬 최대 5천원(1.76%)", "바른치킨 4천원(1.85%)"은 금액이 명시됐음에도 저조하다. 저조한 두 개의 공통점은 <span class="highlight">비일상 브랜드 + 조건부 표현("최대")</span>이다. 유저는 혜택홈 피드를 스크롤하며 0.5초 안에 클릭 여부를 결정하는데, "최대 5천원"은 조건을 찾아야 하지만 "1+1"은 계산이 필요 없다. 같은 할인이라도 인지 부하가 낮을수록 CTR이 높다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">컵라면 1+1 (즉시 계산 가능)</span><span class="ev-ctr cA">5.95%</span></div>
+          <div class="ev-row"><span class="ev-name">CU 30% 할인 (즉시 계산 가능)</span><span class="ev-ctr cA">5.47%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">데일리반찬 최대 5천원 ("최대" 조건부)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">1.76%</span></div>
+          <div class="ev-row"><span class="ev-name">바른치킨 4천원 (비일상 브랜드)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">1.85%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swA">시사점</span>
+          <span class="sw-text">타이틀 기획 시 "최대 OO원" 표현을 지양하고 "N+1", "30% 할인"처럼 계산 없이 읽히는 포맷을 우선해야 함. 브랜드 인지도가 낮을수록 할인 포맷의 명확성이 더 중요함</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- B -->
+<div class="cluster">
+  <div class="cluster-head">
+    <span class="badge tB">B 금전 지급</span>
+    <span class="cluster-title">게임 메커닉이 붙으면 CTR이 구조적으로 3배 뛴다</span>
+    <span class="cluster-median cB">중앙값 6.4%</span>
+  </div>
+  <div class="insights">
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nB">1</div>
+        <div class="ins-title">게임 미션 6개 평균 14.2% — 재현 가능한 패턴이다</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">이번 데이터 추가 전까지 B클러스터 최상위는 "친구 초대 치킨 1만원(25.08%)"으로, 쌍방 보상이라는 특수 구조 덕분에 이상치처럼 보였다. 그런데 게임 미션 6개가 채워지자 <span class="highlight">빙고(17.36%), 보약 만들기(17.36%), 병뚜껑 날리기(16.85%), 숫자 기억(12.56%), 붕어빵 굽기(12.27%), 같은 글자 찾기(9.62%)</span>가 모두 10%+ 구간에 밀집했다. 보상 금액은 100원(빙고)부터 5만원(병뚜껑)까지 다양한데 CTR이 비슷하다. 이는 게임 메커닉 자체가 보상 금액과 무관하게 클릭 동기를 만든다는 뜻이다. 유저는 "얼마 받나"가 아니라 "재밌겠다, 한번 해볼까"로 반응한다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">빙고 2줄 완성하고 100원</span><span class="ev-ctr cB">17.36%</span></div>
+          <div class="ev-row"><span class="ev-name">보약 만들고 100% 경품</span><span class="ev-ctr cB">17.36%</span></div>
+          <div class="ev-row"><span class="ev-name">병뚜껑 날리고 최대 5만원</span><span class="ev-ctr cB">16.85%</span></div>
+          <div class="ev-row"><span class="ev-name">숫자 기억하고 최소 5천원</span><span class="ev-ctr cB">12.56%</span></div>
+          <div class="ev-row"><span class="ev-name">바삭바삭 붕어빵 굽고 7천원</span><span class="ev-ctr cB">12.27%</span></div>
+          <div class="ev-row"><span class="ev-name">같은 글자 찾고 최대 5천원</span><span class="ev-ctr cB">9.62%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swB">시사점</span>
+          <span class="sw-text">게임 미션은 소액 보상(100원)도 대액 보상(5만원)과 동일한 CTR이 나온다. 즉 보상 예산을 높이는 것보다 게임 메커닉 설계에 투자하는 것이 CTR ROI가 훨씬 높다. 특히 붕어빵 굽기(140만 UV에서 12.27%)처럼 대규모 노출에서도 CTR을 유지하는 유일한 유형이 게임 미션임</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nB">2</div>
+        <div class="ins-title">행동 비용이 CTR을 결정한다 — 보상 금액이 아니라</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">B클러스터 하위권을 보면 "집 근처 후기 최대 200원(2.42%)", "말로 가게 후기 최대 200원(1.39%)"이 있다. 둘 다 보상이 동일한데 CTR이 다른 이유는 <span class="highlight">글 작성(2.42%) vs 음성 녹음(1.39%)</span>이라는 행동 비용 차이다. 반면 "동네 가본 곳 클릭하고 1원(5.54%)"은 보상이 1원이지만 클릭 1회가 전부라 CTR이 4배다. "내 근처 보물상자 열기(7.47%)"는 위치 이동이라는 행동이 필요하지만, 게임적 맥락("보물상자")이 그 비용을 상쇄한다. 결론적으로 유저는 보상을 먼저 보는 게 아니라 <span class="highlight">"이걸 하려면 얼마나 귀찮은가"를 먼저 계산</span>하고 클릭을 결정한다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">동네 클릭하고 1원 (클릭 1회)</span><span class="ev-ctr cB">5.54%</span></div>
+          <div class="ev-row"><span class="ev-name">내 근처 보물상자 열기 (위치 이동)</span><span class="ev-ctr cB">7.47%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">집 근처 후기 최대 200원 (글 작성)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">2.42%</span></div>
+          <div class="ev-row"><span class="ev-name">말로 가게 후기 최대 200원 (음성 녹음)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">1.39%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swB">시사점</span>
+          <span class="sw-text">보상 금액을 높이기 전에 행동 단계를 줄이는 것이 우선. 특히 후기·녹음·영상처럼 생성 행동이 필요한 콘텐츠는 CTR 목표치를 낮게 설정하거나, 게임 요소로 행동 비용을 덜어주는 설계가 필요함</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- C -->
+<div class="cluster">
+  <div class="cluster-head">
+    <span class="badge tC">C 금융·페이</span>
+    <span class="cluster-title">금액이 클수록 CTR이 낮아지는 역설 — 조건 복잡성 때문</span>
+    <span class="cluster-median cC">중앙값 3.8%</span>
+  </div>
+  <div class="insights">
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nC">1</div>
+        <div class="ins-title">이미 하던 행동에 보상이 붙을 때 CTR이 가장 높다</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">C클러스터 최고값은 "용돈 보내고 최대 5만원 돌려받기(14.44%)"다. 이는 B클러스터 중위권과 맞먹는 수준으로, 금융 콘텐츠치고 이례적이다. 이유는 <span class="highlight">송금이라는 이미 당근페이 유저가 하고 있는 행동에 캐시백이 붙는 구조</span>이기 때문이다. 반면 "통장 개설(3.77~4.18%)"은 새로운 행동을 요구하고, "최대 43만원 혜택(3.46%)"은 복수의 조건을 충족해야 한다. 유저 입장에서 "어차피 할 건데 보상도 받는다"와 "보상을 받으려면 새로 뭔가를 해야 한다"는 클릭 동기 자체가 다르다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">용돈 보내고 최대 5만원 (기존 행동)</span><span class="ev-ctr cC">14.44%</span></div>
+          <div class="ev-row"><span class="ev-name">20만원 쓰고 17만원 캐시백 (기존 행동)</span><span class="ev-ctr cC">4.20%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">통장&카드 5,000원 (신규 행동)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">4.18%</span></div>
+          <div class="ev-row"><span class="ev-name">1월 한정 최대 43만원 (복수 조건)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">3.46%</span></div>
+          <div class="ev-row"><span class="ev-name">최대 26.5만원 혜택 (복수 조건)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">1.00%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swC">시사점</span>
+          <span class="sw-text">금융 혜택 콘텐츠 설계 시 "새로운 금융 행동 유도"보다 "기존에 쓰던 기능에 혜택 추가" 방식이 CTR 효율이 높음. 당근페이 송금·결제 활성 유저를 대상으로 한 캐시백 콘텐츠가 신규 가입 유도 콘텐츠보다 반응이 강함</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nC">2</div>
+        <div class="ins-title">혜택 금액이 클수록 CTR이 낮아진다 — 조건 복잡성의 역설</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">일반적으로 보상이 클수록 클릭이 많을 것 같지만, C클러스터 데이터는 정반대다. 5,000원 단건 가입(4.18%) > 43만원 혜택 묶음(3.46%) > 26.5만원 혜택(1.00%) 순으로, <span class="highlight">금액이 커질수록 CTR이 낮아진다</span>. 이유는 고액 혜택일수록 조건이 복잡해지기 때문이다. "43만원"은 복수의 금융 상품 가입·사용 조건을 충족해야 받고, "26.5만원"은 조건이 더 많다. 유저는 타이틀에서 높은 금액을 보는 순간 "이거 받기 어렵겠다"고 직관적으로 판단하고 클릭을 포기한다. 5,000원짜리는 "통장 하나 만들면 바로 받는다"는 게 명확하기 때문에 오히려 높다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">통장&카드 5,000원 즉시 (단순 1조건)</span><span class="ev-ctr cC">4.18%</span></div>
+          <div class="ev-row"><span class="ev-name">통장&카드 7,500원 즉시 (단순 1조건)</span><span class="ev-ctr cC">3.77%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">1월 한정 최대 43만원 (복수 조건)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">3.46%</span></div>
+          <div class="ev-row"><span class="ev-name">최대 32.5만원 혜택 (복수 조건)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">2.83%</span></div>
+          <div class="ev-row"><span class="ev-name">최대 26.5만원 혜택 (복수 조건)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">1.00%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swC">시사점</span>
+          <span class="sw-text">고액 혜택을 하나의 묶음으로 제시하는 것보다, 단계별로 쪼개서 "지금 이것 하나만 하면 7,500원"처럼 단순 조건 콘텐츠로 순차 노출하는 편이 CTR과 실제 전환 모두에 유리할 가능성이 높음</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- D -->
+<div class="cluster">
+  <div class="cluster-head">
+    <span class="badge tD">D 경품·추첨</span>
+    <span class="cluster-title">즉시성과 허들 — 이 두 가지가 경품 금액보다 CTR을 더 강하게 결정한다</span>
+    <span class="cluster-median cD">중앙값 4.5%</span>
+  </div>
+  <div class="insights">
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nD">1</div>
+        <div class="ins-title">1만원짜리 복주머니가 6천만원 테슬라보다 6배 높은 이유</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">설날 복주머니(18.74%)는 최대 1만원짜리 경품인데, 테슬라 모델Y(2.88%)보다 6배 높다. 차이는 경품 금액이 아니라 <span class="highlight">결과를 지금 바로 알 수 있는가</span>다. 복주머니와 복권 긁기는 클릭 즉시 당첨 여부가 결정된다. 반면 테슬라, 스탠바이미, 꿈의 집은 "참여 후 나중에 추첨"이다. 유저는 결과가 나중에 오는 콘텐츠를 클릭할 때 "어차피 안 되겠지"라는 비관과 "그때까지 기억해야 하는 귀찮음"을 동시에 느낀다. 경품에 투자하는 예산이 클수록 즉시 결과 구조로 설계하는 것이 CTR ROI가 압도적으로 높다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">복권 긁기 (즉시 결과, 금액 불명확)</span><span class="ev-ctr cD">21.34%</span></div>
+          <div class="ev-row"><span class="ev-name">설날 복주머니 (즉시 결과, 최대 1만원)</span><span class="ev-ctr cD">18.74%</span></div>
+          <div class="ev-row"><span class="ev-name">매일 100만원 로또 뽑기 (즉시 결과)</span><span class="ev-ctr cD">13.21%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">테슬라 모델Y (추후 추첨, 약 6천만원)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">2.88%</span></div>
+          <div class="ev-row"><span class="ev-name">500만원 꿈의 집 (추후 추첨)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">2.24%</span></div>
+          <div class="ev-row"><span class="ev-name">스탠바이미 응모 (추후 추첨)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">2.15%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swD">시사점</span>
+          <span class="sw-text">경품 예산이 있다면 고가 경품 1개 추후 추첨보다 소액 경품 즉시 결과형으로 설계하는 것이 CTR 기준으로 압도적으로 유리. 복권·뽑기·복주머니 포맷은 경품 금액에 관계없이 재현 가능한 고CTR 구조임</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nD">2</div>
+        <div class="ins-title">추후 추첨형도 허들을 낮추면 9%+ — 문제는 구조, 결과가 아니다</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">기존 데이터만 봤을 때 추후 추첨형은 2~3%대로 구조적 한계처럼 보였다. 그런데 "알림신청 후 스탠바이미2(9.15%)"와 "알림신청 후 커피쿠폰(9.06%)"이 추가되면서 판단이 바뀐다. 이 두 콘텐츠의 공통점은 <span class="highlight">참여 행동이 "알림신청 1회 탭"으로 끝난다</span>는 것이다. 같은 스탠바이미 경품인데 "1분 영화 보고 응모(2.15%)"는 4배 낮다. 영상 시청이라는 추가 행동이 허들이 된 것이다. 갤럭시 버즈3(6.17%)도 "마케팅 동의 1회"라는 극단적으로 낮은 허들 덕분에 추첨형임에도 6%+가 나온다. 추첨형의 문제는 나중에 결과를 아는 구조가 아니라, 그 전에 해야 하는 행동의 무게다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">알림신청 후 스탠바이미2 (알림 1탭)</span><span class="ev-ctr cD">9.15%</span></div>
+          <div class="ev-row"><span class="ev-name">알림신청 후 커피쿠폰 (알림 1탭)</span><span class="ev-ctr cD">9.06%</span></div>
+          <div class="ev-row"><span class="ev-name">마케팅 동의 갤럭시 버즈3 (동의 1탭)</span><span class="ev-ctr cD">6.17%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">1분 영화 보고 스탠바이미 응모 (영상 시청)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">2.15%</span></div>
+          <div class="ev-row"><span class="ev-name">닌텐도 스위치2 응모 (행동 필요)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">3.59%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swD">시사점</span>
+          <span class="sw-text">추후 추첨형 콘텐츠도 참여 행동을 "탭 1회"로 단순화하면 9%+ 달성 가능. 경품 발표 전 사전 참여, 알림 신청, 마케팅 동의 수집 등 비즈니스 목적이 있는 콘텐츠에 특히 유효한 구조임</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- E -->
+<div class="cluster">
+  <div class="cluster-head">
+    <span class="badge tE">E 콘텐츠·커뮤니티</span>
+    <span class="cluster-title">행동 비용이 낮은 UGC는 경쟁력 있다 — 단 타겟팅 없으면 노출이 독이 된다</span>
+    <span class="cluster-median cE">중앙값 2.1%</span>
+  </div>
+  <div class="insights">
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nE">1</div>
+        <div class="ins-title">"10초 찍기", "이미지 1장" — 행동 비용이 낮은 UGC는 타 클러스터와 경쟁한다</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">E클러스터 평균이 낮은 이유는 유형의 문제가 아니라 행동 비용의 문제다. "내 일상 10초찍고 노트북(5.75%)", "동네행사 이미지로 글쓰기 챌린지(5.53%)", "우리집에 산타 부르기(5.74%)"는 모두 5%+로 A·B 중앙값을 상회한다. 세 콘텐츠의 공통점은 <span class="highlight">10초 촬영, 이미지 1장, 신청 1회처럼 즉시 실행 가능한 행동</span>이 전부라는 것이다. 반면 "모임 영상후기 드론/액션캠(0.66%)", "모임영상후기 100% 선물(0.83%)"은 영상 촬영·편집·업로드라는 복합 행동이 필요하다. E클러스터는 "콘텐츠·커뮤니티라서 낮은 것"이 아니라, 행동 비용이 높은 UGC가 많아서 전체 평균이 내려간 것이다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">내 일상 10초찍고 노트북 (10초 촬영)</span><span class="ev-ctr cE">5.75%</span></div>
+          <div class="ev-row"><span class="ev-name">우리집에 산타 부르기 (신청 1회)</span><span class="ev-ctr cE">5.74%</span></div>
+          <div class="ev-row"><span class="ev-name">동네행사 이미지로 글쓰기 챌린지 (이미지 1장)</span><span class="ev-ctr cE">5.53%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">모임 영상후기 드론/액션캠 (영상 촬영·편집)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">0.66%</span></div>
+          <div class="ev-row"><span class="ev-name">모임영상후기 100% 선물 (영상 촬영·편집)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">0.83%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swE">시사점</span>
+          <span class="sw-text">UGC 콘텐츠 기획 시 "어떤 영상·글을 올리게 할 것인가"보다 "몇 초·몇 탭으로 참여 완료되는가"를 먼저 설계해야 함. 행동을 단순화하면 E클러스터도 A·B 수준의 CTR이 나오는 것이 이미 데이터로 검증됨</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ins">
+      <div class="ins-head">
+        <div class="ins-num nE">2</div>
+        <div class="ins-title">사장님 콘텐츠는 전체 노출이 독이다 — 노출이 늘수록 CTR이 3배 하락</div>
+      </div>
+      <div class="ins-body">
+        <div class="logic">
+          <div class="logic-label">논리</div>
+          <div class="logic-text">당근사장님 지원 프로그램은 동일 콘텐츠가 세 번 노출됐는데, 노출 UV가 늘수록 CTR이 급락한다. 1.8만 UV에서 4.25%이던 CTR이 12.6만 UV에서 1.69%, 72.8만 UV에서는 1.34%까지 내려간다. 이는 <span class="highlight">소상공인만 관심 갖는 콘텐츠를 전체 유저에게 노출하면서 발생하는 타겟 희석</span> 효과다. 소규모 노출 때 4.25%가 나온 이유는 초기 노출 대상이 사장님 관련 행동 이력이 있는 유저였을 가능성이 높다. 노출이 확대되면서 일반 유저 비중이 높아지고 CTR이 희석된 것이다. 같은 메커니즘이 E클러스터 전반에 적용된다 — 관심 있는 사람에게만 보여줬을 때의 CTR이 실제 콘텐츠 경쟁력이다.</div>
+        </div>
+        <div class="ev">
+          <div class="ev-row"><span class="ev-name">사장님 지원 프로그램 (노출 1.8만)</span><span class="ev-ctr cE">4.25%</span></div>
+          <div class="ev-row"><span class="ev-name">사장님 지원 프로그램 (노출 12.6만)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">1.69%</span></div>
+          <div class="ev-row"><span class="ev-name">사장님 지원 프로그램 (노출 72.8만)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">1.34%</span></div>
+          <div class="ev-divider"></div>
+          <div class="ev-row"><span class="ev-name">초보 사장님 무료 학습지 (노출 23.3만)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">1.45%</span></div>
+          <div class="ev-row"><span class="ev-name">부동산 특강 0원 (노출 27.6만, 비타겟)</span><span class="ev-ctr" style="color:var(--color-text-tertiary)">0.77%</span></div>
+        </div>
+        <div class="so-what">
+          <span class="sw-label swE">시사점</span>
+          <span class="sw-text">특정 세그먼트 대상 콘텐츠(사장님, 부동산, 육아 등)는 전체 노출 CTR로 성과를 판단하면 안 됨. 세그먼트 타겟팅 적용 시 CTR이 3배 회복될 가능성이 있으며, 이는 혜택홈 개인화 노출 설계의 핵심 근거가 됨</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+
+
+
+</div>
+
+<script>
+function initTable() {
+  const tbody = document.getElementById('tbody');
+  if (!tbody) return;
+  tbody.querySelectorAll('tr').forEach((row, idx) => {
+    if (idx >= 12) row.classList.add('hidden-row');
+  });
+}
+
+function toggleTable() {
+  const btn = document.getElementById('toggleBtn');
+  const btnText = document.getElementById('btnText');
+  const tbody = document.getElementById('tbody');
+  const isExpanded = btn.classList.contains('expanded');
+  tbody.querySelectorAll('tr.hidden-row').forEach(row => {
+    row.classList.toggle('show', !isExpanded);
+  });
+  btn.classList.toggle('expanded', !isExpanded);
+  btnText.textContent = isExpanded ? '전체 보기' : '접기';
+  if (isExpanded) document.querySelector('.section-label').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function applyCollapse() {
+  setTimeout(() => {
+    if (!document.getElementById('toggleBtn').classList.contains('expanded')) {
+      const tbody = document.getElementById('tbody');
+      tbody.querySelectorAll('tr').forEach((row, idx) => {
+        row.classList.remove('hidden-row','show');
+        if (idx >= 12) row.classList.add('hidden-row');
+      });
+    }
+  }, 50);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initTable();
+  document.querySelectorAll('.filter-btn').forEach(btn => btn.addEventListener('click', applyCollapse));
+});
+if (document.readyState !== 'loading') {
+  setTimeout(initTable, 100);
+  document.querySelectorAll('.filter-btn').forEach(btn => btn.addEventListener('click', applyCollapse));
+}
+</script>
+</body>
+</html>
