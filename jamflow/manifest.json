@@ -1,0 +1,13 @@
+{
+  "name": "JamFlow",
+  "id": "1631190521166859349",
+  "api": "1.0.0",
+  "documentAccess": "dynamic-page",
+  "main": "dist/main.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "networkAccess": { "allowedDomains": ["none"] },
+  "relaunchButtons": [
+    { "command": "open", "name": "JamFlow" }
+  ]
+}

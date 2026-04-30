@@ -1,0 +1,28 @@
+{
+  "name": "jamflow",
+  "version": "0.2.2",
+  "private": true,
+  "description": "JamFlow — Figma Plugin Phase 0 Spike",
+  "scripts": {
+    "build": "node build.js",
+    "watch": "node build.js --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx,html}\" \"tests/**/*.ts\"",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.97.0",
+    "@types/node": "^22.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "preact": "^10.24.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.7.0",
+    "vitest": "^3.1.0"
+  }
+}
