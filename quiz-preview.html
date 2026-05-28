@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>혈중 야구농도 테스트 — 결과 미리보기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: #f3f4f6;
+    color: #1f2937;
+    line-height: 1.6;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  .container { max-width: 480px; margin: 0 auto; }
+
+  /* 헤더 */
+  header {
+    text-align: center;
+    padding: 20px 0;
+    margin-bottom: 16px;
+  }
+  header h1 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  header p { font-size: 13px; color: #6b7280; }
+
+  /* 모드 스위치 */
+  .mode-switch {
+    display: flex;
+    background: #fff;
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .mode-switch button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    color: #6b7280;
+    transition: all 0.2s;
+  }
+  .mode-switch button.active {
+    background: #2563eb;
+    color: white;
+  }
+
+  /* 퀴즈 카드 */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 24px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 16px;
+  }
+
+  .progress {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .progress-badge {
+    background: #2563eb;
+    color: white;
+    padding: 4px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .question {
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 24px;
+    line-height: 1.4;
+    white-space: pre-line;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    background: white;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #374151;
+  }
+  .option:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+
+  /* 결과 미리보기 그리드 */
+  .preview-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .preview-btn {
+    background: white;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 10px 4px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .preview-btn:hover { border-color: #2563eb; }
+  .preview-btn.active { background: #2563eb; color: white; border-color: #2563eb; }
+
+  /* 결과지 */
+  .result-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 12px;
+  }
+  .result-header {
+    background: linear-gradient(135deg, #1e40af, #2563eb);
+    color: white;
+    padding: 28px 20px;
+    text-align: center;
+  }
+  .result-percentage {
+    font-size: 14px;
+    opacity: 0.85;
+    margin-bottom: 4px;
+  }
+  .result-title {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .result-character {
+    margin-top: 8px;
+    font-size: 14px;
+    opacity: 0.9;
+  }
+
+  .section {
+    border-bottom: 1px solid #f3f4f6;
+    padding: 18px 20px;
+  }
+  .section:last-child { border-bottom: none; }
+  .section-label {
+    display: inline-block;
+    background: #f3f4f6;
+    color: #4b5563;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+  .section-content {
+    font-size: 14px;
+    color: #374151;
+  }
+  .section-content ul {
+    list-style: none;
+    padding: 0;
+  }
+  .section-content li {
+    position: relative;
+    padding-left: 14px;
+    margin-bottom: 6px;
+  }
+  .section-content li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: #9ca3af;
+  }
+
+  .diagnosis-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f2937;
+  }
+
+  .status-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .status-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: #9ca3af;
+  }
+  .status-item.checked {
+    color: #1f2937;
+    font-weight: 700;
+  }
+  .status-box {
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid #d1d5db;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .status-item.checked .status-box {
+    background: #ef4444;
+    border-color: #ef4444;
+  }
+
+  .prescription {
+    background: #fef3c7;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #78350f;
+    line-height: 1.5;
+  }
+
+  .match-row {
+    display: flex;
+    gap: 8px;
+  }
+  .match-card {
+    flex: 1;
+    background: #f9fafb;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .match-label {
+    font-size: 11px;
+    color: #6b7280;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .match-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1f2937;
+  }
+
+  .score-debug {
+    background: #fff;
+    border: 1px dashed #d1d5db;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .score-debug strong { color: #1f2937; }
+
+  .retake-btn {
+    width: 100%;
+    background: #1f2937;
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🩸 혈중 야구농도 테스트</h1>
+    <p>결과 미리보기 프로토타입</p>
+  </header>
+
+  <div class="mode-switch">
+    <button id="modeQuiz" class="active" onclick="switchMode('quiz')">퀴즈 진행</button>
+    <button id="modePreview" onclick="switchMode('preview')">결과만 미리보기</button>
+  </div>
+
+  <!-- 퀴즈 화면 -->
+  <div id="quizScreen">
+    <div id="questionContainer"></div>
+  </div>
+
+  <!-- 결과 미리보기 그리드 -->
+  <div id="previewScreen" class="hidden">
+    <div class="preview-grid">
+      <button class="preview-btn" onclick="showResult(0)">10%</button>
+      <button class="preview-btn" onclick="showResult(1)">30%</button>
+      <button class="preview-btn" onclick="showResult(2)">50%</button>
+      <button class="preview-btn" onclick="showResult(3)">70%</button>
+      <button class="preview-btn" onclick="showResult(4)">100%</button>
+    </div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div id="resultScreen" class="hidden">
+    <div id="scoreDebug" class="score-debug"></div>
+    <div id="resultContainer"></div>
+    <button class="retake-btn" onclick="reset()">다시 시작하기</button>
+  </div>
+</div>
+
+<script>
+// ============ 데이터 ============
+const questions = [
+  {
+    q: "어이없고 허무한 실책으로 경기 끝...\n다음날 아침 내 기분은?",
+    options: [
+      { text: "그럴 수도 있지~ 이미 잊어버렸다", score: 1 },
+      { text: "기분이 좋진 않지만 자고 나니 좀 괜찮네", score: 2 },
+      { text: "다음날까지 그물 넘는 상상함", score: 3 }
+    ]
+  },
+  {
+    q: "신나는 야구장 직관!\n응원가를 따라부르는 내 모습은?",
+    options: [
+      { text: "아직은 응원단 보고 조금씩 따라하는 정도!", score: 1 },
+      { text: "우리 팀 응원가는 줄줄 꿰고 있지", score: 2 },
+      { text: "상대 팀 응원가까지도 유명한 건 다 부른다", score: 3 }
+    ]
+  },
+  {
+    q: "심심한 스토브리그,\n나는 보통",
+    options: [
+      { text: "야구는 잠시 안녕! 현생에 완전히 집중한다", score: 1 },
+      { text: "간간이 들리는 대형 FA 소식만 챙겨본다", score: 2 },
+      { text: "구단 콘텐츠와 소식만을 기다리며 버텨내버텨", score: 3 }
+    ]
+  },
+  {
+    q: "친구가 '너희 팀에 이 선수 알아?'\n라고 물어봤을때,",
+    options: [
+      { text: "어... 잠시만!", score: 1 },
+      { text: "응 당연히 알지 우리팀 선수 OOO 아냐!", score: 2 },
+      { text: "신나서 선수의 역사를 읊기 시작", score: 3 }
+    ]
+  },
+  {
+    q: "3회부터 10점차가 벌어진 상황.\n중계보고 있는 나는",
+    options: [
+      { text: "그럴 수 있지.. 오늘은 날이 아닌가봐", score: 1 },
+      { text: "열받는다. 점수차 더 벌어지면 진짜 끈다", score: 2 },
+      { text: "드가자 ~~!!! 6.25 대첩 어게인 !!!", score: 3 }
+    ]
+  }
+];
+
+const results = [
+  {
+    percentage: "10%",
+    title: "야구 무관심증",
+    character: "모태야린이형 야빠",
+    status: "무반응",
+    soyeon: [
+      "야구 항체 완전 미검출",
+      "응원팀 미보유, 야구 룰 인지 불가 상태"
+    ],
+    sangse: [
+      "야구 룰? 스트라이크 3개면 아웃인 건… 맞나? 가물가물",
+      "KBO 구단이 10개라는 사실을 지금 알았을 수 있음",
+      "응원하는 팀 없음. 굳이 고르라면 \"어… 우리 동네 팀?\" 둘러대기 스킬 보유",
+      "야구 화제 나오면 늘 듣는 입장. \"오 그렇구나~\" 후 자연스러운 화제 전환이 특기",
+      "SNS에서 시구 영상은 본 적 있음. \"와 멋있다\" 5초 감상하고 스크롤",
+      "야구장은 치맥 먹으러 가는 곳으로 인식 중"
+    ],
+    prescription: "직관 1회 접종 권장. 한 번만 가면 각성할 수 있음. 먹을 것부터 미끼로 시작하세요",
+    mate: "분위기메이커형 야빠 (30%)",
+    nope: "야구가 곧 인생형 야빠 (100%)"
+  },
+  {
+    percentage: "30%",
+    title: "야구성 굿즈 수집증",
+    character: "분위기메이커형 야빠",
+    status: "양호",
+    soyeon: [
+      "야구 입문 완료, 굿즈 구매 욕구 활성화",
+      "응원팀 확정, 연 평균 직관 4~5회",
+      "인증샷 미업로드 시 직관 무효화 증상 동반"
+    ],
+    sangse: [
+      "응원팀은 명확히 있고, 유니폼·응원배트·포토카드 보유 중. MD 신상 뜨면 일단 장바구니",
+      "에이스 이름은 알지만 어제 선발투수가 누군지는 모를 수 있음",
+      "개막일은 손꼽아 기다림. 단, 시즌 중 매일 챙기진 않음",
+      "응원가 후렴구는 자신 있게 떼창, 나머진 입만 뻐끔뻐끔",
+      "직관 갈 때 인증샷은 필수. \"오늘 직관🩵\" SNS 업로드까지가 세트",
+      "스트레스 풀러 갔다가 더 신나서 돌아옴. 야구를 즐기는 가장 효율적인 방식"
+    ],
+    prescription: "현 상태 유지 권장. 단, 시즌권 구매 충동에 주의. 한 번 사면 돌아올 수 없음",
+    mate: "워라밸 사수형 야빠 (50%)",
+    nope: "야구가 곧 인생형 야빠 (100%)"
+  },
+  {
+    percentage: "50%",
+    title: "야구 워라밸 균형증",
+    character: "워라밸 사수형 야빠",
+    status: "양호",
+    soyeon: [
+      "야구-인생 균형 매우 양호",
+      "전 국민이 부러워하는 가장 건강한 농도",
+      "현 상태 유지 시 행복한 팬생활 지속 예상"
+    ],
+    sangse: [
+      "우리 팀 주전 라인업은 외움. 2군 콜업/말소까진 굳이 안 봄",
+      "평일 경기는 퇴근길 하이라이트 숏폼으로 충분. 주말엔 가끔 풀경기",
+      "가족·지인과 함께 직관 가서 치맥 한 잔이 진짜 행복",
+      "져도 맥주 한 잔이면 괜찮아짐. 이긴 날은 두 잔",
+      "스토브리그엔 대형 FA 소식만 슬쩍 확인하고 패스",
+      "하지만 어쩌면… 이 균형을 영원히 유지하진 못할지도. 야구는 한 번 빠지면 빠져나올 수 없으니까"
+    ],
+    prescription: "이 농도가 가장 행복합니다. 제발 유지하세요. 커뮤니티 가입은 비추",
+    mate: "출퇴근 직관러형 야빠 (70%)",
+    nope: "모태야린이형 야빠 (10%)"
+  },
+  {
+    percentage: "70%",
+    title: "야구성 고혈압",
+    character: "출퇴근 직관러형 야빠",
+    status: "위험",
+    soyeon: [
+      "야구성 고혈압 검진됨. 경기 결과에 따른 혈압 변동 심각",
+      "야구 디톡스 시도 이력 다수, 전부 실패",
+      "\"적당히 좋아한다\"는 본인 진술, 주변 증언과 불일치"
+    ],
+    sangse: [
+      "출근길엔 어제 경기 리뷰, 점심엔 야구 커뮤니티, 퇴근길엔 라이브 중계. 모바일 24시간 야구 모드",
+      "8회까지 이기다 역전당하면 베개를 집어던짐. 끝내기 패배의 밤엔 진짜로 잠을 설침",
+      "심판 스트라이크 판정 하나에 진심 분노. 패배 후 야구 커뮤니티 분노 정주행은 기본 코스",
+      "이긴 날은 세상 다 가진 듯 행복. 승리 후 하이라이트 N차 관람으로 잠들기",
+      "MD 신상 알림 푸시 ON, 옷장엔 시즌별 유니폼이 차곡차곡",
+      "친구들을 야구판으로 끌어들이는 전도사 활동도 활발. \"한 번만 가보자\"가 만능 화법"
+    ],
+    prescription: "이미 늦었습니다. 시즌권 결제하세요. 어차피 매년 고민만 하다 삽니다",
+    mate: "야구가 곧 인생형 야빠 (100%)",
+    nope: "모태야린이형 야빠 (10%)"
+  },
+  {
+    percentage: "100%",
+    title: "야구 중독 말기",
+    character: "야구가 곧 인생형 야빠",
+    status: "초위험",
+    soyeon: [
+      "야구 중독 말기 확정 진단. 완치 불가능",
+      "종신 처방 권고. 야구 없는 인생은 권장하지 않음",
+      "모든 감정의 원인과 결과가 야구로 수렴"
+    ],
+    sangse: [
+      "1군 라인업은 기본, 2군 유망주·신인 드래프트 후보·코치진 경력까지 줄줄 외움",
+      "빠던·견제 응원·DTD·쿨링시트 밈까지 야구 커뮤니티 신조어 실시간 흡수",
+      "이긴 날은 세상 다 가진 듯 행복, 진 날은 야식과 함께 통한의 욕설로 밤을 새움",
+      "우리 선수가 빈볼 맞으면 본인이 맞은 듯 분노. 7회 대량실점에 TV 껐다가 5분 뒤 다시 켬",
+      "봄에 1위 찍으면 \"올해는 우승각!\" 여름에 5할 밑이면 \"DTD…\"라며 좌절. 매년 반복",
+      "원정 직관은 휴가 우선순위 1번. 트레이드 발표에 통곡, FA 잔류 소식에 환희",
+      "시즌 중 144경기 풀로 챙기고, 비시즌엔 작년 경기 다시보기로 연명",
+      "\"이번 시즌만 헤비로 살고 내년엔 좀 쉬어야지\" 이 다짐만 벌써 N년째"
+    ],
+    prescription: "완치 포기하세요. 야구는 길고 인생도 깁니다. 제발 건강부터 챙기세요",
+    mate: "출퇴근 직관러형 야빠 (70%)",
+    nope: "분위기메이커형 야빠 (30%)"
+  }
+];
+
+// ============ 상태 ============
+let currentQ = 0;
+let totalScore = 0;
+let mode = 'quiz';
+let answers = [];
+
+// ============ 함수 ============
+function switchMode(newMode) {
+  mode = newMode;
+  document.getElementById('modeQuiz').classList.toggle('active', newMode === 'quiz');
+  document.getElementById('modePreview').classList.toggle('active', newMode === 'preview');
+  if (newMode === 'quiz') {
+    reset();
+  } else {
+    document.getElementById('quizScreen').classList.add('hidden');
+    document.getElementById('previewScreen').classList.remove('hidden');
+    document.getElementById('resultScreen').classList.add('hidden');
+  }
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const html = `
+    <div class="card">
+      <div class="progress">
+        <span class="progress-badge">${currentQ + 1}/5</span>
+      </div>
+      <div class="question">${q.q}</div>
+      <div class="options">
+        ${q.options.map((opt, i) => `
+          <div class="option" onclick="answer(${opt.score})">${opt.text}</div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  document.getElementById('questionContainer').innerHTML = html;
+}
+
+function answer(score) {
+  totalScore += score;
+  answers.push(score);
+  currentQ++;
+  if (currentQ < questions.length) {
+    renderQuestion();
+  } else {
+    showFinalResult();
+  }
+}
+
+function getResultIndex(score) {
+  if (score <= 6) return 0;        // 5-6: 10%
+  if (score <= 9) return 1;        // 7-9: 30%
+  if (score <= 11) return 2;       // 10-11: 50%
+  if (score <= 13) return 3;       // 12-13: 70%
+  return 4;                         // 14-15: 100%
+}
+
+function showFinalResult() {
+  const idx = getResultIndex(totalScore);
+  document.getElementById('scoreDebug').innerHTML = `
+    답변 패턴: <strong>${answers.join(' · ')}</strong> → 총점 <strong>${totalScore}점</strong>
+  `;
+  document.getElementById('scoreDebug').classList.remove('hidden');
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  renderResult(idx);
+}
+
+function showResult(idx) {
+  document.querySelectorAll('.preview-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+  });
+  document.getElementById('scoreDebug').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  renderResult(idx);
+}
+
+function renderResult(idx) {
+  const r = results[idx];
+  const statuses = ['양호', '주의', '위험', '초위험', '무반응'];
+  const statusHtml = statuses
+    .filter(s => s !== '무반응' || r.status === '무반응')
+    .map(s => {
+      const checked = s === r.status;
+      return `<span class="status-item ${checked ? 'checked' : ''}">
+        <span class="status-box"></span>${s}
+      </span>`;
+    }).join('');
+
+  const html = `
+    <div class="result-card">
+      <div class="result-header">
+        <div class="result-percentage">혈중 야구농도</div>
+        <div class="result-title">${r.percentage}</div>
+        <div class="result-character">${r.character}</div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">진단명</div>
+        <div class="diagnosis-name">${r.title}</div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">상태</div>
+        <div class="status-row">${statusHtml}</div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">진단 소견</div>
+        <div class="section-content">
+          <ul>${r.soyeon.map(s => `<li>${s}</li>`).join('')}</ul>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">진단 상세</div>
+        <div class="section-content">
+          <ul>${r.sangse.map(s => `<li>${s}</li>`).join('')}</ul>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">처방전</div>
+        <div class="prescription">💊 ${r.prescription}</div>
+      </div>
+
+      <div class="section">
+        <div class="match-row">
+          <div class="match-card">
+            <div class="match-label">🤝 직관 메이트</div>
+            <div class="match-name">${r.mate}</div>
+          </div>
+          <div class="match-card">
+            <div class="match-label">💦 그닥…</div>
+            <div class="match-name">${r.nope}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('resultContainer').innerHTML = html;
+}
+
+function reset() {
+  currentQ = 0;
+  totalScore = 0;
+  answers = [];
+  document.getElementById('quizScreen').classList.remove('hidden');
+  document.getElementById('previewScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.add('hidden');
+  renderQuestion();
+}
+
+// ============ 초기화 ============
+renderQuestion();
+</script>
+</body>
+</html>
